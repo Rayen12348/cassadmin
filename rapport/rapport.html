@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rapport technique — Apache Cassandra & CassAdmin</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm; }
+  @page cover { margin: 0; }
+  :root { --ink:#0B1020; --head:#121A36; --body:#3A445F; --muted:#6B7594; --cyan:#0B6E91; --violet:#5B3FD0; --amber:#9A5B00; --green:#1C7A50; --red:#B3263A; --line:#DDE3EF; --soft:#F3F5FA; }
+  * { box-sizing: border-box; }
+  body { font: 10.5pt/1.55 Inter, Arial, sans-serif; color: var(--body); margin: 0; }
+  h1, h2, h3 { font-family: 'Space Grotesk', Arial, sans-serif; color: var(--head); letter-spacing: -0.01em; }
+  h2 { font-size: 20pt; margin: 0 0 4mm; padding-top: 2mm; break-after: avoid; }
+  h2 .n { color: var(--cyan); margin-right: 3mm; }
+  h3 { font-size: 13pt; margin: 6mm 0 2mm; break-after: avoid; }
+  p { margin: 0 0 3mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; } li { margin-bottom: 1.2mm; }
+  b, strong { color: var(--head); }
+  code, .mono { font-family: 'JetBrains Mono', monospace; font-size: 9pt; }
+  p code, li code, td code { background: var(--soft); border: 1px solid var(--line); border-radius: 3px; padding: 0 1.2mm; }
+  pre { font: 8.6pt/1.55 'JetBrains Mono', monospace; background: #0B1020; color: #D3DBFF; border-radius: 3mm; padding: 4mm 5mm; white-space: pre-wrap; margin: 0 0 4mm; break-inside: avoid; }
+  pre .k { color: #7FD8FF; } pre .s { color: #A5E887; } pre .c { color: #7C89B6; } pre .n { color: #FFB547; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 9.4pt; break-inside: avoid; }
+  th { text-align: left; background: var(--soft); color: var(--head); font-weight: 600; padding: 2mm 2.5mm; border-bottom: 1.5px solid var(--line); }
+  td { padding: 1.8mm 2.5mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  figure { margin: 2mm 0 5mm; break-inside: avoid; }
+  figure img { width: 100%; border-radius: 2.5mm; border: 1px solid #C9D1E4; display: block; }
+  figcaption { font-size: 8.8pt; color: var(--muted); margin-top: 1.8mm; }
+  figcaption b { color: var(--cyan); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .callout { border-left: 3px solid var(--cyan); background: #EEF7FB; padding: 3mm 4mm; border-radius: 0 2mm 2mm 0; margin: 0 0 4mm; break-inside: avoid; }
+  .callout.warn { border-color: #D98A00; background: #FFF6E6; }
+  .callout.ok { border-color: var(--green); background: #EAF8F1; }
+  .chapter { break-before: page; }
+  .ok { color: var(--green); font-weight: 600; } .ko { color: var(--red); font-weight: 600; }
+  .kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 0 0 5mm; }
+  .kpi div { background: var(--soft); border-radius: 2.5mm; padding: 3mm 4mm; }
+  .kpi b { display: block; font: 700 17pt 'Space Grotesk', Arial; color: var(--cyan); }
+  .kpi span { font-size: 8.6pt; color: var(--muted); }
+  .bug { border: 1px solid var(--line); border-radius: 2.5mm; padding: 3mm 4mm; margin-bottom: 3mm; break-inside: avoid; }
+  .bug h4 { margin: 0 0 1.5mm; font: 600 10.5pt Inter; color: var(--head); }
+  .bug p { margin: 0 0 1mm; font-size: 9.6pt; }
+  .tag { display: inline-block; font: 600 7.8pt 'JetBrains Mono'; padding: 0.4mm 2mm; border-radius: 10px; background: var(--soft); color: var(--cyan); border: 1px solid var(--line); }
+
+  /* couverture */
+  .cover { page: cover; height: 297mm; display: flex; flex-direction: column; justify-content: space-between; background: var(--ink); color: #B7C2E8; margin: 0; padding: 30mm 22mm 22mm; break-after: page; position: relative; overflow: hidden; }
+  .cover h1 { color: #EEF1FF; font-size: 38pt; line-height: 1.05; margin: 4mm 0 6mm; }
+  .cover .eyebrow { font: 600 9.5pt 'JetBrains Mono'; letter-spacing: .14em; text-transform: uppercase; color: #4CC9F0; }
+  .cover p { font-size: 12.5pt; max-width: 135mm; }
+  .cover .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; font-size: 10pt; }
+  .cover .meta b { color: #EEF1FF; display: block; }
+  .cover svg { position: absolute; right: -40mm; top: 60mm; width: 170mm; opacity: .9; }
+  .toc { columns: 2; column-gap: 10mm; font-size: 10.5pt; }
+  .toc div { break-inside: avoid; margin-bottom: 2mm; display: flex; gap: 3mm; }
+  .toc span { color: var(--cyan); font-weight: 700; width: 7mm; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <svg viewBox="0 0 760 760" aria-hidden="true">
+    <circle cx="380" cy="380" r="300" fill="none" stroke="#1C2850" stroke-width="2" stroke-dasharray="4 14"/>
+    <circle cx="380" cy="380" r="240" fill="none" stroke="#4CC9F0" stroke-width="44" stroke-dasharray="120 30"/>
+    <circle cx="380" cy="380" r="240" fill="none" stroke="#9D7BFF" stroke-width="44" stroke-dasharray="70 80" stroke-dashoffset="60"/>
+    <circle cx="380" cy="380" r="240" fill="none" stroke="#FFB547" stroke-width="44" stroke-dasharray="40 110" stroke-dashoffset="130"/>
+    <circle cx="380" cy="140" r="26" fill="#4CC9F0"/><circle cx="172" cy="500" r="26" fill="#9D7BFF"/><circle cx="588" cy="500" r="26" fill="#FFB547"/>
+  </svg>
+  <div>
+    <div class="eyebrow">Projet Big Data · NoSQL orienté colonnes</div>
+    <h1>Apache Cassandra<br>&amp; CassAdmin</h1>
+    <p>Rapport technique : tout ce qui a été réalisé, du cluster de trois nœuds à l’interface web d’administration, avec les captures d’écran prises sur le système réel.</p>
+  </div>
+  <div class="meta">
+    <div><b>Auteur</b>[Nom Prénom]</div>
+    <div><b>Encadrant</b>[Nom de l’enseignant]</div>
+    <div><b>Date</b>24 novembre 2026</div>
+  </div>
+</section>
+
+<h2>Sommaire</h2>
+<div class="toc">
+  <div><span>1</span>Objectif et livrables</div>
+  <div><span>2</span>Environnement de travail</div>
+  <div><span>3</span>Mise en place du cluster Cassandra</div>
+  <div><span>4</span>Jeu de données et modélisation</div>
+  <div><span>5</span>Exemples CRUD dans cqlsh</div>
+  <div><span>6</span>CassAdmin : conception</div>
+  <div><span>7</span>CassAdmin : fonctionnalités</div>
+  <div><span>8</span>Laboratoire de pannes : protocole et résultats</div>
+  <div><span>9</span>La présentation (diaporama)</div>
+  <div><span>10</span>Problèmes rencontrés et solutions</div>
+  <div><span>11</span>Sécurité</div>
+  <div><span>12</span>Lancer le projet</div>
+  <div><span>13</span>Limites et améliorations</div>
+  <div><span>A</span>Annexe : liste des captures</div>
+</div>
+
+<h2 style="margin-top:8mm"><span class="n">1</span>Objectif et livrables</h2>
+<p>Le sujet demandait une présentation complète sur le Big Data autour d’une base NoSQL orientée colonnes, <b>Apache Cassandra</b>, couvrant la présentation générale, l’historique, les cas d’usage, la création et la gestion des données, la réplication et la tolérance aux pannes, l’installation, les opérateurs et commandes, ainsi que des exemples CRUD. Il demandait enfin de créer un site web inspiré de phpMyAdmin pour gérer la base <b>sans écrire de requêtes</b>.</p>
+<p>Plutôt que de décrire Cassandra de façon théorique, tout a été vérifié sur un <b>vrai cluster de trois nœuds</b> : chaque capture d’écran de ce rapport et de la présentation provient du système en fonctionnement.</p>
+<table>
+  <tr><th style="width:30%">Livrable</th><th>Emplacement</th><th style="width:38%">Contenu</th></tr>
+  <tr><td>Présentation (16 diapositives)</td><td>Artifact Slides en ligne, exportable en PDF et PowerPoint</td><td>Toutes les parties du sujet et le site CassAdmin, avec des notes d’orateur</td></tr>
+  <tr><td>Cluster Cassandra</td><td><code>cassandra-cluster/docker-compose.yml</code></td><td>3 nœuds Cassandra 5.0, 1 datacenter, 3 racks</td></tr>
+  <tr><td>CassAdmin (site web)</td><td><code>cassandra-admin/</code></td><td>Serveur Node.js et interface web, 2 336 lignes</td></tr>
+  <tr><td>Jeu de données</td><td><code>cassandra-admin/seed.js</code></td><td>Boutique en ligne et capteurs IoT</td></tr>
+  <tr><td>Captures d’écran</td><td><code>screenshots/</code></td><td>36 captures (31 de l’interface, 5 de terminal)</td></tr>
+  <tr><td>Ce rapport</td><td><code>rapport/rapport.pdf</code></td><td>Démarche, choix, résultats, problèmes</td></tr>
+</table>
+<pre><span class="c"># Arborescence du projet</span>
+presentation/
+├── cassandra-cluster/docker-compose.yml   <span class="c"># cluster 3 nœuds</span>
+├── cassandra-admin/
+│   ├── server.js            <span class="c"># API REST Express + driver Cassandra (28 routes)</span>
+│   ├── seed.js              <span class="c"># jeu de données de démonstration</span>
+│   ├── exemple-import-produits.csv
+│   └── public/              <span class="c"># interface web (HTML, CSS, JS natif)</span>
+│       ├── index.html, styles.css
+│       └── js/  app.js, core.js, ring.js, widgets.js, views/*.js
+├── screenshots/             <span class="c"># 36 captures (PNG) + deck-jpg/ (versions compressées)</span>
+└── rapport/                 <span class="c"># ce rapport (HTML source + PDF)</span></pre>
+
+<h2 class="chapter"><span class="n">2</span>Environnement de travail</h2>
+<table>
+  <tr><th style="width:35%">Composant</th><th>Version</th><th>Rôle</th></tr>
+  <tr><td>Système</td><td>Arch Linux, noyau 7.3.5 · 12 cœurs · 15 Go de RAM</td><td>Poste de travail</td></tr>
+  <tr><td>Docker / Docker Compose</td><td>29.10.0 / 5.8.0</td><td>Exécution des 3 nœuds</td></tr>
+  <tr><td>Apache Cassandra</td><td><b>5.0.9</b> (image officielle <code>cassandra:5.0</code>), CQL 3.4.7, protocole v5</td><td>Base de données</td></tr>
+  <tr><td>Node.js / npm</td><td>26.13.1 / 12.2.3</td><td>Serveur de CassAdmin</td></tr>
+  <tr><td>Express</td><td>4.21.2</td><td>API REST</td></tr>
+  <tr><td>cassandra-driver (DataStax)</td><td>4.8.0</td><td>Driver officiel Node.js</td></tr>
+  <tr><td>Chromium + puppeteer-core</td><td>158 / 23.11.1</td><td>Captures automatisées, génération de ce PDF</td></tr>
+</table>
+<div class="callout">Les captures n’ont pas été faites à la main : un script <b>puppeteer</b> pilote un navigateur Chromium qui clique dans CassAdmin comme un utilisateur (remplir un formulaire, filtrer, arrêter un nœud…), puis photographie l’écran. Les sorties de terminal (docker, nodetool, cqlsh) sont les sorties réelles des commandes, mises en forme en image.</div>
+
+<h2><span class="n">3</span>Mise en place du cluster Cassandra</h2>
+<p>Le cluster est décrit dans un seul fichier <code>docker-compose.yml</code>. Trois conteneurs <code>cass-node1</code>, <code>cass-node2</code> et <code>cass-node3</code> partagent un réseau privé <code>cassnet</code> (172.30.0.0/24).</p>
+<pre><span class="k">x-env</span>: &amp;env
+  CASSANDRA_CLUSTER_NAME: <span class="s">BigDataCluster</span>
+  CASSANDRA_SEEDS: <span class="s">cass-node1,cass-node2</span>          <span class="c"># points d’entrée du gossip</span>
+  CASSANDRA_ENDPOINT_SNITCH: <span class="s">GossipingPropertyFileSnitch</span>  <span class="c"># topologie DC / rack</span>
+  CASSANDRA_DC: <span class="s">dc1</span>
+  CASSANDRA_NUM_TOKENS: <span class="n">16</span>                         <span class="c"># 16 vnodes par nœud</span>
+  MAX_HEAP_SIZE: <span class="s">768M</span>                              <span class="c"># 3 JVM sur un seul PC</span>
+<span class="k">services</span>:
+  cass-node1: { environment: { &lt;&lt;: *env, CASSANDRA_RACK: <span class="s">rack1</span> }, ports: [<span class="s">"9042:9042"</span>] }
+  cass-node2: { …, CASSANDRA_RACK: <span class="s">rack2</span>, depends_on: { cass-node1: { condition: <span class="s">service_healthy</span> } } }
+  cass-node3: { …, CASSANDRA_RACK: <span class="s">rack3</span>, depends_on: { cass-node2: { condition: <span class="s">service_healthy</span> } } }</pre>
+<h3>Choix effectués</h3>
+<ul>
+  <li><b>Trois racks</b> : avec <code>NetworkTopologyStrategy</code>, Cassandra place les copies sur des racks différents, ce qui reproduit une vraie salle machine.</li>
+  <li><b>Démarrage séquentiel</b> : chaque nœud attend que le précédent soit <i>healthy</i> (vérifié par <code>cqlsh -e 'describe keyspaces'</code>). Des nœuds qui rejoignent l’anneau en même temps entrent en conflit sur l’attribution des tokens.</li>
+  <li><b>16 vnodes</b> par nœud, la valeur par défaut de Cassandra 4 et 5 : la répartition est équilibrée sans surcharger l’anneau.</li>
+  <li><b>Heap limité à 768 Mo</b> : les trois JVM tiennent dans la mémoire d’un ordinateur portable.</li>
+  <li>Seul le port <b>9042</b> du nœud 1 est publié ; les ports 7000 (inter-nœuds) et 7199 (JMX) restent internes.</li>
+</ul>
+<figure><img src="img/T1-installation-docker-nodetool.jpg" alt="Sortie de docker compose et nodetool status"><figcaption><b>Figure 1.</b> Sortie réelle de <code>docker compose ps</code> et <code>nodetool status</code> : trois nœuds <b>UN</b> (Up / Normal), un par rack.</figcaption></figure>
+
+<h2 class="chapter"><span class="n">4</span>Jeu de données et modélisation</h2>
+<p>Le script <code>seed.js</code> crée deux keyspaces répliqués trois fois (<code>NetworkTopologyStrategy</code>, <code>dc1: 3</code>) et les remplit de données réalistes (noms et villes tunisiens, catalogue de produits, courbes de température journalières). Les écritures sont envoyées par requêtes préparées, 64 à la fois.</p>
+<div class="kpi"><div><b>200</b><span>clients</span></div><div><b>826</b><span>commandes</span></div><div><b>39</b><span>produits + compteurs de vues</span></div><div><b>1 512</b><span>mesures de capteurs</span></div></div>
+<table>
+  <tr><th style="width:26%">Table</th><th style="width:34%">Clé primaire</th><th>Pourquoi cette modélisation</th></tr>
+  <tr><td><code>boutique.clients</code></td><td><code>(client_id)</code></td><td>Accès direct par identifiant. Un index <b>SAI</b> sur <code>ville</code> permet de chercher par ville sans ALLOW FILTERING.</td></tr>
+  <tr><td><code>boutique.produits</code></td><td><code>((categorie), produit_id)</code></td><td>Une partition par catégorie : afficher un rayon = lire une partition. Colonnes <code>set&lt;text&gt;</code> et <code>map&lt;text,text&gt;</code>.</td></tr>
+  <tr><td><code>boutique.commandes_par_client</code></td><td><code>((client_id), date_commande DESC, commande_id)</code></td><td>Historique d’un client déjà trié du plus récent au plus ancien, sans tri à la lecture.</td></tr>
+  <tr><td><code>boutique.vues_produit</code></td><td><code>(produit_id)</code> + <code>counter</code></td><td>Compteurs distribués (mise à jour par <code>vues = vues + n</code>).</td></tr>
+  <tr><td><code>iot.mesures_capteurs</code></td><td><code>((capteur_id, jour), instant DESC)</code></td><td>Série temporelle : partitions bornées à un jour, compaction <b>TimeWindow</b>, TTL de 30 jours.</td></tr>
+</table>
+<div class="callout">Les tables sont conçues <b>à partir des requêtes</b> et non des entités : c’est le principe de modélisation de Cassandra, présenté dans la diapositive 6 « Keyspace, table et clé primaire en CQL ».</div>
+
+<h2><span class="n">5</span>Exemples CRUD dans cqlsh</h2>
+<p>Un script de 13 instructions CQL a été exécuté instruction par instruction avec <code>cqlsh</code> sur <code>cass-node1</code>. Il couvre les quatre opérations ainsi que le TTL, <code>writetime()</code>, l’ajout dans un <code>set</code> et une transaction légère (<code>IF</code>).</p>
+<figure><img src="img/T2-cqlsh-create-read.jpg" alt="cqlsh create et read"><figcaption><b>Figure 2.</b> <b>Create</b> (keyspace, table, 3 INSERT dont un avec <code>USING TTL 86400</code>) et <b>Read</b> (lecture d’une partition).</figcaption></figure>
+<figure><img src="img/T3-cqlsh-update-delete.jpg" alt="cqlsh update et delete"><figcaption><b>Figure 3.</b> <b>Update</b> (ajout dans un set, <code>writetime</code>, UPDATE conditionnel <code>[applied] True</code>) et <b>Delete</b> (d’une colonne, puis d’une ligne). La lecture finale montre le TTL restant.</figcaption></figure>
+
+<h2 class="chapter"><span class="n">6</span>CassAdmin : conception</h2>
+<p><b>CassAdmin</b> est l’équivalent de phpMyAdmin pour Cassandra. L’utilisateur clique, remplit des formulaires et choisit dans des listes ; le serveur génère le CQL, l’exécute, puis l’affiche pour que l’utilisateur l’apprenne en regardant.</p>
+<h3>Architecture</h3>
+<table>
+  <tr><th style="width:22%">Couche</th><th>Technologie</th><th>Responsabilités</th></tr>
+  <tr><td>Interface</td><td>HTML, CSS et JavaScript natif (modules ES), sans framework ni étape de compilation</td><td>Routeur par <code>#hash</code>, 7 vues, formulaires typés, anneau de tokens en SVG, coloration syntaxique CQL</td></tr>
+  <tr><td>API</td><td>Node.js, Express 4</td><td>28 routes REST, validation des noms, génération du CQL, conversion des types, journal des requêtes</td></tr>
+  <tr><td>Accès aux données</td><td>cassandra-driver 4.8 (DataStax)</td><td>Pool de connexions, requêtes préparées, cohérence par requête, paging state, traces</td></tr>
+  <tr><td>Administration</td><td>Docker CLI + <code>nodetool</code></td><td>Métriques des nœuds, répliques d’une clé (<code>getendpoints</code>), arrêt et démarrage des nœuds (laboratoire)</td></tr>
+</table>
+<h3>Principales routes de l’API</h3>
+<table>
+  <tr><th style="width:44%">Route</th><th>Action Cassandra générée</th></tr>
+  <tr><td><code>GET /api/cluster</code>, <code>GET /api/nodes</code></td><td><code>system.local</code>, métadonnées du driver, <code>nodetool status / info</code></td></tr>
+  <tr><td><code>POST / PATCH / DELETE /api/keyspaces</code></td><td><code>CREATE / ALTER / DROP KEYSPACE</code></td></tr>
+  <tr><td><code>POST /api/keyspaces/:ks/tables</code></td><td><code>CREATE TABLE</code> (avec un mode aperçu)</td></tr>
+  <tr><td><code>…/columns</code>, <code>…/indexes</code>, <code>…/options</code></td><td><code>ALTER TABLE ADD/DROP</code>, <code>CREATE INDEX … USING 'sai'</code>, <code>ALTER TABLE WITH</code></td></tr>
+  <tr><td><code>POST …/query</code></td><td><code>SELECT</code> avec filtres, <code>token()</code>, <code>writetime()</code>, ALLOW FILTERING, trace</td></tr>
+  <tr><td><code>POST / PUT / DELETE …/rows</code></td><td><code>INSERT</code> (TTL, IF NOT EXISTS) / <code>UPDATE</code> / <code>DELETE</code> (ligne ou partition)</td></tr>
+  <tr><td><code>…/rows/import</code>, <code>…/export</code></td><td>INSERT en masse (64 en parallèle) / SELECT paginé en CSV ou JSON</td></tr>
+  <tr><td><code>POST …/replicas</code></td><td><code>SELECT token(…)</code> + <code>nodetool getendpoints</code></td></tr>
+  <tr><td><code>POST /api/lab/test</code>, <code>/api/nodes/:n/stop|start</code></td><td>Écriture et lecture à ONE, QUORUM et ALL ; <code>docker stop/start</code></td></tr>
+</table>
+<h3>Conversion des types</h3>
+<p>Les formulaires envoient du texte ; la fonction <code>coerce()</code> du serveur le convertit selon le type CQL de la colonne, lu dans <code>system_schema.columns</code> : <code>Long</code> pour <code>bigint</code>, <code>BigDecimal</code> pour <code>decimal</code>, <code>Uuid</code> et <code>TimeUuid</code> (avec <code>uuid()</code> et <code>now()</code>), <code>LocalDate</code>, <code>InetAddress</code>, <code>Set</code> et <code>Map</code> pour les collections, <code>Tuple</code>, <code>blob</code> en hexadécimal… Chaque type a son widget côté interface : sélecteur de date, puces pour les set et list, paires clé-valeur pour les map, bouton « Générer » pour les uuid.</p>
+
+<h2 class="chapter"><span class="n">7</span>CassAdmin : fonctionnalités</h2>
+<figure><img src="img/01-tableau-de-bord.jpg" alt="Tableau de bord"><figcaption><b>Figure 4.</b> Tableau de bord : arborescence des keyspaces, statistiques, <b>anneau de tokens</b> construit à partir des 48 vnodes réelles, état des nœuds (charge, heap, uptime lus via nodetool), activité récente. En bas, le bandeau « CQL généré ».</figcaption></figure>
+<div class="two">
+<figure><img src="img/02-creer-keyspace.jpg" alt=""><figcaption><b>Figure 5.</b> Création d’un keyspace : stratégie, RF avec visualisation des copies et calcul du quorum, CQL en direct.</figcaption></figure>
+<figure><img src="img/05-assistant-creation-table.jpg" alt=""><figcaption><b>Figure 6.</b> Assistant de création de table : modèles, rôle de chaque colonne dans la clé, explication de la requête efficace.</figcaption></figure>
+<figure><img src="img/07-structure-table.jpg" alt=""><figcaption><b>Figure 7.</b> Structure : clé primaire dessinée, colonnes, index SAI, options (TTL, gc_grace), DDL reconstitué.</figcaption></figure>
+<figure><img src="img/08-inserer-formulaire.jpg" alt=""><figcaption><b>Figure 8.</b> <b>Create</b> : formulaire typé (uuid généré, set en puces, map en paires) et INSERT généré en direct.</figcaption></figure>
+<figure><img src="img/10-parcourir-filtre-token.jpg" alt=""><figcaption><b>Figure 9.</b> <b>Read</b> : filtre sur la clé de partition, colonne <code>token()</code>, lignes groupées par partition, coordinateur et durée.</figcaption></figure>
+<figure><img src="img/11-modifier-ligne.jpg" alt=""><figcaption><b>Figure 10.</b> <b>Update</b> : clés verrouillées, UPDATE généré. Une cellule peut aussi être modifiée par double-clic.</figcaption></figure>
+<figure><img src="img/13-supprimer-ligne.jpg" alt=""><figcaption><b>Figure 11.</b> <b>Delete</b> : supprimer la ligne ou toute la partition, avec une explication des tombstones.</figcaption></figure>
+<figure><img src="img/14-localiser-repliques.jpg" alt=""><figcaption><b>Figure 12.</b> Localisation d’une partition : son token Murmur3 et ses 3 répliques (le propriétaire du token en premier).</figcaption></figure>
+<figure><img src="img/16-trace-distribuee.jpg" alt=""><figcaption><b>Figure 13.</b> Trace distribuée : chaque étape colorée par le nœud qui l’exécute (coordinateur N1, répliques N2 et N3).</figcaption></figure>
+<figure><img src="img/17-erreur-allow-filtering.jpg" alt=""><figcaption><b>Figure 14.</b> Filtre hors clé : Cassandra refuse, CassAdmin explique pourquoi et propose d’activer ALLOW FILTERING.</figcaption></figure>
+<figure><img src="img/19-distribution-partitions.jpg" alt=""><figcaption><b>Figure 15.</b> Distribution des 200 partitions de <code>clients</code> sur l’anneau et répartition par nœud propriétaire.</figcaption></figure>
+<figure><img src="img/21-import-termine.jpg" alt=""><figcaption><b>Figure 16.</b> Import CSV : aperçu, validation des colonnes, 5/5 lignes insérées ; export CSV et JSON.</figcaption></figure>
+<figure><img src="img/22-console-cql.jpg" alt=""><figcaption><b>Figure 17.</b> Console CQL facultative (mode expert) avec 15 exemples CRUD prêts à l’emploi.</figcaption></figure>
+<figure><img src="img/30-journal-cql.jpg" alt=""><figcaption><b>Figure 18.</b> Journal : chaque requête avec sa durée, sa cohérence, son coordinateur et son origine.</figcaption></figure>
+</div>
+
+<h2 class="chapter"><span class="n">8</span>Laboratoire de pannes : protocole et résultats</h2>
+<p>Le laboratoire répond à la question du sujet : <i>comment la base réagit-elle à une panne ?</i> Il utilise le keyspace <code>labo_pannes</code> (RF = 3). Pour chaque niveau de cohérence, il lance une écriture puis une lecture, pendant que l’on arrête de vrais nœuds avec <code>docker stop</code>.</p>
+<h3>Protocole</h3>
+<ol>
+  <li>Cluster sain (3/3) : lancement des 6 scénarios (ONE, QUORUM, ALL × écriture, lecture).</li>
+  <li>Arrêt de <code>cass-node3</code> → le gossip le marque DOWN → nouveaux tests.</li>
+  <li>Arrêt de <code>cass-node2</code> → 1 seul nœud vivant → nouveaux tests.</li>
+  <li>Redémarrage des deux nœuds → retour dans l’anneau, rejeu des hints → nouveaux tests.</li>
+</ol>
+<h3>Résultats observés</h3>
+<table>
+  <tr><th>Nœuds vivants</th><th>ONE (1 requise)</th><th>QUORUM (2 requises)</th><th>ALL (3 requises)</th></tr>
+  <tr><td>3 / 3</td><td class="ok">✓ succès</td><td class="ok">✓ succès</td><td class="ok">✓ succès</td></tr>
+  <tr><td>2 / 3 (node3 arrêté)</td><td class="ok">✓ succès</td><td class="ok">✓ succès</td><td class="ko">✕ UnavailableException (requises 3, vivantes 2)</td></tr>
+  <tr><td>1 / 3 (node2 et node3 arrêtés)</td><td class="ok">✓ succès</td><td class="ko">✕ UnavailableException (requises 2, vivantes 1)</td><td class="ko">✕ UnavailableException (requises 3, vivantes 1)</td></tr>
+  <tr><td>3 / 3 (après redémarrage)</td><td class="ok">✓ succès</td><td class="ok">✓ succès</td><td class="ok">✓ succès</td></tr>
+</table>
+<div class="callout ok">Les résultats suivent exactement la règle <b>QUORUM = ⌊RF/2⌋ + 1 = 2</b> : avec RF = 3, le cluster tolère la perte d’un nœud sans aucune interruption en QUORUM, et de deux nœuds en ONE. L’échec est immédiat et explicite (<code>UnavailableException</code>) : le coordinateur sait grâce au gossip que les répliques sont absentes et n’attend pas de délai d’expiration.</div>
+<div class="two">
+<figure><img src="img/24-labo-1-noeud-en-panne.jpg" alt=""><figcaption><b>Figure 19.</b> Un nœud en panne : seul ALL échoue.</figcaption></figure>
+<figure><img src="img/27-labo-2-noeuds-en-panne.jpg" alt=""><figcaption><b>Figure 20.</b> Deux nœuds en panne : seul ONE réussit.</figcaption></figure>
+<figure><img src="img/26-tableau-de-bord-noeud-en-panne.jpg" alt=""><figcaption><b>Figure 21.</b> Tableau de bord pendant la panne : les plages de node3 sont hachurées en rouge.</figcaption></figure>
+<figure><img src="img/29-labo-retabli.jpg" alt=""><figcaption><b>Figure 22.</b> Après redémarrage : les 6 scénarios réussissent de nouveau.</figcaption></figure>
+</div>
+
+<h2 class="chapter"><span class="n">9</span>La présentation (diaporama)</h2>
+<p>La présentation va à l’essentiel en <b>16 diapositives</b> en français, avec des notes d’orateur sur chacune. Elle a été réalisée comme un Artifact Slides (format 16:9), exportable en <b>PDF</b> ou en <b>PowerPoint</b> depuis le menu Partager › Exporter.</p>
+<table>
+  <tr><th style="width:6%">#</th><th style="width:30%">Diapositive</th><th>Partie du sujet couverte</th></tr>
+  <tr><td>1</td><td>Couverture</td><td>—</td></tr>
+  <tr><td>2</td><td>Cassandra en une phrase</td><td>Présentation générale : sans maître, AP (CAP), scalabilité linéaire, CQL</td></tr>
+  <tr><td>3</td><td>Frise 2008 → 2024</td><td>Historique et évolution (Facebook, Apache, CQL, vnodes, 4.0, 5.0)</td></tr>
+  <tr><td>4</td><td>Écrire beaucoup, partout, tout le temps</td><td>Domaines d’utilisation et cas réels</td></tr>
+  <tr><td>5</td><td>Modèle de données</td><td>Keyspace → table → partition → ligne</td></tr>
+  <tr><td>6</td><td>Keyspace, table et clé primaire en CQL</td><td>Création des données</td></tr>
+  <tr><td>7</td><td>Le chemin d’une écriture</td><td>Gestion des données : commit log, memtable, SSTable, compaction, tombstones</td></tr>
+  <tr><td>8</td><td>Répartir, répliquer, préparer</td><td>Organisation, répartition, réplication et préparation au traitement</td></tr>
+  <tr><td>9</td><td>Cohérence réglable</td><td>Niveaux ONE / QUORUM / ALL, règle R + W &gt; RF</td></tr>
+  <tr><td>10</td><td>Une panne ? Détecter, continuer, réparer</td><td>Réaction en cas de panne : gossip, hinted handoff, read repair, repair</td></tr>
+  <tr><td>11</td><td>Des nœuds arrêtés, Cassandra répond</td><td>Démonstration réelle (laboratoire de pannes)</td></tr>
+  <tr><td>12</td><td>En cas d’attaque</td><td>Authentification, RBAC, TLS, audit, réseau, snapshots</td></tr>
+  <tr><td>13</td><td>Trois façons d’installer Cassandra</td><td>Installation (Docker Compose, paquet, archive), prérequis et ports</td></tr>
+  <tr><td>14</td><td>Opérateurs CQL</td><td>Opérateurs et commandes</td></tr>
+  <tr><td>15</td><td>Create, Read, Update, Delete</td><td>Exemples CRUD exécutés dans cqlsh</td></tr>
+  <tr><td>16</td><td>CassAdmin + questions</td><td>Le site web réalisé</td></tr>
+</table>
+<div class="callout warn">À compléter avant la soutenance : le <b>nom de l’auteur</b> et celui de <b>l’encadrant</b> sur la couverture (marqués <code>[Nom Prénom]</code>).</div>
+
+<h2><span class="n">10</span>Problèmes rencontrés et solutions</h2>
+<p>Le développement n’a pas été linéaire. Les problèmes suivants ont été détectés grâce aux tests et aux captures automatisées, puis corrigés :</p>
+<div class="bug"><h4>1. <code>SELECT *, token(...)</code> refusé par Cassandra</h4><p><b>Symptôme :</b> erreur de syntaxe <code>mismatched input ','</code>. <b>Cause :</b> le CQL n’autorise pas <code>*</code> suivi d’autres expressions. <b>Solution :</b> lister explicitement les colonnes du schéma dès que <code>token()</code> ou <code>writetime()</code> est demandé.</p></div>
+<div class="bug"><h4>2. Les sets s’affichaient comme des listes dans le CQL généré</h4><p><b>Cause :</b> par défaut, le driver représente les <code>set</code> comme des tableaux JavaScript. <b>Solution :</b> activer l’option <code>encoding: { set: Set, map: Map }</code> du driver et convertir les <code>set</code> en <code>Set</code>, affichés <code>{'a', 'b'}</code>.</p></div>
+<div class="bug"><h4>3. Effets de bord de cette option : tokens, réplication et répliques</h4><p><b>Symptômes :</b> anneau vide, « RF? » dans l’arborescence, puis une seule réplique trouvée au lieu de trois. <b>Cause :</b> les métadonnées internes (tokens des hôtes, map de réplication) devenaient elles aussi des <code>Set</code> et des <code>Map</code>, mal sérialisés en JSON, et le calcul des répliques du driver ne lisait plus la stratégie. <b>Solution :</b> sérialisation explicite (<code>toJSON</code>), et répliques obtenues auprès de Cassandra elle-même avec <code>nodetool getendpoints</code>, la source de vérité.</p></div>
+<div class="bug"><h4>4. Fuite d’écouteurs d’événements entre les pages</h4><p><b>Symptôme :</b> erreurs <code>Cannot read properties of null</code> en tapant dans un formulaire. <b>Cause :</b> certaines vues attachaient des écouteurs au conteneur principal, qui survivait à la navigation. <b>Solution :</b> le routeur remplace ce conteneur par un clone neuf à chaque changement de page.</p></div>
+<div class="bug"><h4>5. Erreur passagère pendant l’arrêt d’un nœud</h4><p><b>Cause :</b> une requête de supervision partait vers le nœud au moment exact où il s’arrêtait. <b>Solution :</b> trois tentatives espacées de 300 ms sur la route <code>/api/cluster</code>. C’est le comportement qu’on attend d’un client Cassandra.</p></div>
+<div class="bug"><h4>6. Messages d’erreur trop génériques</h4><p><b>Symptôme :</b> le laboratoire affichait <code>ResponseError</code> ou <code>NoHostAvailableError</code>. <b>Solution :</b> remonter l’erreur Cassandra d’origine (code 0x1000) enveloppée par le driver, pour afficher <code>UnavailableException</code> avec le nombre de répliques requises et vivantes.</p></div>
+
+<h2 class="chapter"><span class="n">11</span>Sécurité</h2>
+<h3>Dans CassAdmin</h3>
+<ul>
+  <li><b>Pas d’injection CQL</b> : les noms (keyspace, table, colonne) sont validés par l’expression <code>^[A-Za-z][A-Za-z0-9_]{0,47}$</code> et les types par liste blanche ; toutes les valeurs passent en <b>paramètres de requêtes préparées</b>.</li>
+  <li><b>Commandes système limitées</b> : <code>docker stop/start</code> et <code>nodetool</code> ne visent que les trois conteneurs autorisés, via <code>execFile</code>, donc sans shell.</li>
+  <li><b>Opérations destructrices protégées</b> : DROP et TRUNCATE exigent de retaper le nom ; les keyspaces système ne peuvent pas être supprimés.</li>
+  <li>Le serveur n’écoute que sur <code>127.0.0.1</code>.</li>
+</ul>
+<h3>Côté Cassandra (présenté dans la diapositive « En cas d’attaque »)</h3>
+<p>Authentification (<code>PasswordAuthenticator</code>), autorisations par rôles (<code>CassandraAuthorizer</code>, <code>GRANT</code>), chiffrement TLS client et inter-nœuds, audit log, isolation réseau des ports 7000 et 7199, guardrails contre les requêtes abusives, et sauvegardes par <code>nodetool snapshot</code>, car <b>la réplication n’est pas une sauvegarde</b>.</p>
+
+<h2><span class="n">12</span>Lancer le projet</h2>
+<pre><span class="c"># 1. Démarrer le cluster (≈ 2 min, les nœuds rejoignent l’anneau un par un)</span>
+<span class="k">cd</span> presentation/cassandra-cluster
+docker compose up -d
+docker exec cass-node1 nodetool status        <span class="c"># attendre 3 lignes « UN »</span>
+
+<span class="c"># 2. Charger le jeu de données (une seule fois)</span>
+<span class="k">cd</span> ../cassandra-admin
+npm install
+npm run seed
+
+<span class="c"># 3. Lancer CassAdmin</span>
+npm start                                     <span class="c"># → http://localhost:8088</span>
+
+<span class="c"># Arrêter (les données restent dans les volumes Docker)</span>
+docker compose -f ../cassandra-cluster/docker-compose.yml stop</pre>
+<div class="callout warn">Le laboratoire de pannes arrête de vrais conteneurs. Après une démonstration, cliquer sur « Redémarrer » pour chaque nœud et attendre 30 à 60 s qu’il redevienne « EN LIGNE ».</div>
+
+<h2><span class="n">13</span>Limites et améliorations possibles</h2>
+<ul>
+  <li><b>L’authentification Cassandra n’est pas activée</b> sur le cluster de démonstration, pour rester simple ; la configuration nécessaire est présentée dans les diapositives.</li>
+  <li>CassAdmin n’a pas de page de connexion : il est prévu pour un usage local (<code>127.0.0.1</code>).</li>
+  <li>Le nombre de lignes affiché utilise <code>COUNT(*)</code>, coûteux sur de gros volumes ; en production il faudrait <code>nodetool tablestats</code> (estimation).</li>
+  <li>Le laboratoire suppose les noms de conteneurs <code>cass-node1..3</code>.</li>
+  <li>Pistes : gestion des rôles et permissions dans l’interface, vues matérialisées, types définis par l’utilisateur (UDT), graphiques de latence en temps réel, support multi-datacenter.</li>
+</ul>
+
+<h2 class="chapter"><span class="n">A</span>Annexe : liste des captures</h2>
+<table style="font-size:8.8pt">
+  <tr><th style="width:42%">Fichier (<code>screenshots/</code>)</th><th>Contenu</th></tr>
+  <tr><td>01-tableau-de-bord.png</td><td>Tableau de bord, cluster sain</td></tr>
+  <tr><td>02-creer-keyspace.png · 03-keyspace-cree.png</td><td>Assistant keyspace, puis keyspace <code>reseau_social</code> créé</td></tr>
+  <tr><td>04-keyspace-boutique.png</td><td>Vue d’un keyspace et de ses tables</td></tr>
+  <tr><td>05-assistant-creation-table.png · 06-table-creee-structure.png</td><td>Création de la table <code>messages_par_conversation</code></td></tr>
+  <tr><td>07-structure-table.png</td><td>Structure de <code>commandes_par_client</code></td></tr>
+  <tr><td>08-inserer-formulaire.png · 09-inserer-succes.png</td><td>Insertion typée et confirmation</td></tr>
+  <tr><td>10-parcourir-filtre-token.png</td><td>Parcours filtré avec <code>token()</code></td></tr>
+  <tr><td>11-modifier-ligne.png · 12-modifier-succes.png</td><td>Modification d’une ligne</td></tr>
+  <tr><td>13-supprimer-ligne.png</td><td>Suppression (ligne ou partition)</td></tr>
+  <tr><td>14-localiser-repliques.png</td><td>Token et répliques d’une partition</td></tr>
+  <tr><td>15-parcourir-serie-temporelle.png · 16-trace-distribuee.png</td><td>Série temporelle IoT et trace distribuée</td></tr>
+  <tr><td>17-erreur-allow-filtering.png · 18-allow-filtering-active.png</td><td>Filtre hors clé : refus expliqué, puis ALLOW FILTERING</td></tr>
+  <tr><td>19-distribution-partitions.png</td><td>Carte des partitions sur l’anneau</td></tr>
+  <tr><td>20-import-apercu.png · 21-import-termine.png</td><td>Import CSV</td></tr>
+  <tr><td>22-console-cql.png</td><td>Console CQL experte</td></tr>
+  <tr><td>23 à 29 : labo-*.png, tableau-de-bord-noeud-en-panne.png</td><td>Laboratoire de pannes : sain, 1 nœud, 2 nœuds, redémarrage, rétabli</td></tr>
+  <tr><td>30-journal-cql.png</td><td>Journal des requêtes</td></tr>
+  <tr><td>T1 à T5</td><td>Terminal : installation, cqlsh CRUD, nodetool ring / getendpoints / describecluster</td></tr>
+</table>
+</body>
+</html>

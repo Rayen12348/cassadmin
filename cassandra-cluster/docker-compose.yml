@@ -1,0 +1,80 @@
+# Cluster Apache Cassandra 5.0 — 3 nœuds, 1 datacenter (dc1), 3 racks
+# Démarrage :  docker compose up -d      (les nœuds rejoignent l'anneau un par un)
+# Statut     :  docker exec cass-node1 nodetool status
+x-cassandra: &cassandra
+  image: cassandra:5.0
+  restart: unless-stopped
+  networks: [cassnet]
+  ulimits:
+    memlock: -1
+    nofile: { soft: 100000, hard: 100000 }
+  healthcheck:
+    test: ["CMD-SHELL", "cqlsh -e 'describe keyspaces' > /dev/null 2>&1"]
+    interval: 15s
+    timeout: 10s
+    retries: 20
+    start_period: 40s
+
+x-env: &env
+  CASSANDRA_CLUSTER_NAME: BigDataCluster
+  CASSANDRA_SEEDS: cass-node1,cass-node2
+  CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+  CASSANDRA_DC: dc1
+  CASSANDRA_NUM_TOKENS: 16
+  MAX_HEAP_SIZE: 768M
+  HEAP_NEWSIZE: 128M
+
+services:
+  cass-node1:
+    <<: *cassandra
+    container_name: cass-node1
+    hostname: cass-node1
+    ports: ["9042:9042"]
+    environment: { <<: *env, CASSANDRA_RACK: rack1 }
+    volumes: [node1:/var/lib/cassandra]
+
+  cass-node2:
+    <<: *cassandra
+    container_name: cass-node2
+    hostname: cass-node2
+    environment: { <<: *env, CASSANDRA_RACK: rack2 }
+    volumes: [node2:/var/lib/cassandra]
+    depends_on: { cass-node1: { condition: service_healthy } }
+
+  cass-node3:
+    <<: *cassandra
+    container_name: cass-node3
+    hostname: cass-node3
+    environment: { <<: *env, CASSANDRA_RACK: rack3 }
+    volumes: [node3:/var/lib/cassandra]
+    depends_on: { cass-node2: { condition: service_healthy } }
+
+  # ── Application CassAdmin (optionnelle) ─────────────────────────────────────
+  # docker compose --profile app up -d --build      → http://localhost:8088
+  # Le socket Docker est monté pour que le Labo de pannes puisse arrêter/redémarrer les nœuds.
+  # Par défaut le port n'écoute que sur 127.0.0.1 : l'application n'a pas d'authentification.
+  # Pour l'exposer : CASSADMIN_BIND=0.0.0.0 (à ne faire que derrière un proxy avec mot de passe).
+  cassadmin:
+    profiles: [app]
+    build: ../cassandra-admin
+    image: cassadmin:latest
+    container_name: cassadmin
+    restart: unless-stopped
+    networks: [cassnet]
+    ports: ["${CASSADMIN_BIND:-127.0.0.1}:${CASSADMIN_PORT:-8088}:8088"]
+    environment:
+      CASSANDRA_HOSTS: cass-node1,cass-node2,cass-node3
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+    depends_on: { cass-node3: { condition: service_healthy } }
+
+networks:
+  cassnet:
+    name: cassnet
+    ipam:
+      config: [{ subnet: 172.30.0.0/24 }]
+
+volumes:
+  node1:
+  node2:
+  node3:
+

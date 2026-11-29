@@ -1,0 +1,6 @@
+categorie,produit_id,nom,prix,stock,tags,attributs
+gaming,6f1c2b9e-1a7d-4c1e-9e55-0b3f7c1a0001,Console de jeu portable,899.00,42,"[""gaming"",""nouveau""]","{""garantie"":""2 ans"",""origine"":""Japon""}"
+gaming,6f1c2b9e-1a7d-4c1e-9e55-0b3f7c1a0002,Manette sans fil,149.90,120,"[""gaming""]","{""garantie"":""1 an"",""origine"":""Chine""}"
+gaming,6f1c2b9e-1a7d-4c1e-9e55-0b3f7c1a0003,Casque gamer 7.1,219.00,65,"[""gaming"",""promo""]","{""garantie"":""2 ans"",""origine"":""Allemagne""}"
+gaming,6f1c2b9e-1a7d-4c1e-9e55-0b3f7c1a0004,Tapis de souris XXL,39.50,300,"[""gaming"",""best-seller""]","{""garantie"":""1 an"",""origine"":""Tunisie""}"
+gaming,6f1c2b9e-1a7d-4c1e-9e55-0b3f7c1a0005,Chaise gaming ergonomique,749.00,18,"[""gaming"",""éco""]","{""garantie"":""3 ans"",""origine"":""France""}"

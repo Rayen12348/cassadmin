@@ -1,0 +1,16 @@
+{
+  "name": "cassadmin",
+  "version": "1.0.0",
+  "description": "CassAdmin — interface web d'administration Apache Cassandra (style phpMyAdmin)",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node seed.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "cassandra-driver": "^4.8.0",
+    "express": "^4.21.2"
+  }
+}

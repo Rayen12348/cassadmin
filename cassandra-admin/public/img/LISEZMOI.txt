@@ -1,0 +1,3 @@
+Déposez ici une image de Cassandre (céramique à figures rouges) nommée :
+  cassandre.jpg  (ou .png / .webp)
+Elle apparaît automatiquement dans le médaillon du tableau de bord.
